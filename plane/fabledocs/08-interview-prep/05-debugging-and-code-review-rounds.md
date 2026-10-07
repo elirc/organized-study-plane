@@ -11,7 +11,7 @@ What they're testing: do you reproduce and narrow by layer before guessing?
 Strong narration arc:
 1. "First I'd confirm the repro and check whether the *API* returns the wrong count or the client miscomputes it — I'd look at the network response."
 2. "If the API's total is wrong, I'd look at how the list is authorized for guests. There's a guest filter on the queryset..." (`views/issue/base.py:299-310`)
-3. "My hypothesis: the filter is applied to the page but not the total-count queryset." (`base.py:275, 310`)
+3. "My hypothesis: the filter is applied to the page but not the total-count queryset." (`apps/api/plane/app/views/issue/base.py:275, 310`)
 4. "Cheapest test: log both querysets' counts, or read whether `filtered_issue_queryset` got the guest filter."
 5. "Fix the query, then add a regression test asserting list and count agree for a guest."
 Interviewer follow-ups: "What if the client was wrong instead?" (check the response first — you already did). "How do you prevent recurrence?" (consolidate the guest filter — `06/02` M3).
@@ -22,8 +22,8 @@ Rubric: Strong = reproduces, narrows API-vs-client, falsifiable hypothesis, chea
 ## Debugging Round 2 (15 min): "Slow issue creation under load"
 Source: `05-quality-engineering/03`, Scenario 4.
 Setup: "Bulk-creating issues got slow. Diagnose."
-Strong arc: measure first (query count via the DEBUG print) → hypothesize the per-project advisory lock serializes creates (`issue.py:211-215`) → test by spreading creates across projects → conclude it's intra-project serialization (correct for interactive, wrong for bulk) → propose a batched-allocation path, *not* removing the lock.
-Follow-ups: "Why not remove the lock?" (race → duplicate sequences). "What else could be slow?" (the post-save re-query, `base.py:421-460`).
+Strong arc: measure first (query count via the DEBUG print) → hypothesize the per-project advisory lock serializes creates (`apps/api/plane/db/models/issue.py:211-215`) → test by spreading creates across projects → conclude it's intra-project serialization (correct for interactive, wrong for bulk) → propose a batched-allocation path, *not* removing the lock.
+Follow-ups: "Why not remove the lock?" (race → duplicate sequences). "What else could be slow?" (the post-save re-query, `apps/api/plane/app/views/issue/base.py:421-460`).
 Rubric: Strong = measures before changing, distinguishes bug from designed tradeoff, targeted fix. Weak = "remove the lock."
 
 ---
@@ -58,7 +58,7 @@ Rubric: Strong = protects the invariant, asks for measurement, offers an alterna
 
 ## Code-Review Round 3 (10 min): the investigate item
 Source: `04-code-reading-gym/04`, Kata 9 / `01` Q13.
-Setup: a PR touches `dispatch`; you notice `return exc` instead of `return response` (`views/base.py:216-218`).
+Setup: a PR touches `dispatch`; you notice `return exc` instead of `return response` (`apps/api/plane/app/views/base.py:216-218`).
 What they're testing: do you assert a bug without evidence, or confirm first?
 Strong comment: "This branch returns the exception object rather than the response `handle_exception` built — that looks wrong, but it may be unreachable in practice. Could we add a test that forces an exception to this branch and asserts the response type, before deciding? If it's reachable, the fix is `return response`."
 Rubric: Strong = specific, proposes confirmation before change, doesn't overclaim. Weak = "this is a bug, change it" (overclaims) or misses it.

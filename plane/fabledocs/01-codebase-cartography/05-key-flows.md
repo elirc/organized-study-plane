@@ -19,18 +19,18 @@ Trace:
 | Step | Owner | File | What happens | Data shape | Risk |
 | --- | --- | --- | --- | --- | --- |
 | 1 | UI component | `apps/web/core/components` | User submits create form | form values | — |
-| 2 | MobX store | `base-issues.store.ts:534` | `issueService.createIssue` called; then `addIssue` to local map | `Partial<TIssue>` | store updates *after* await, not optimistic here (contrast update, step below) |
-| 3 | Service | `issue.service.ts:32-38` | POST `/api/workspaces/{slug}/projects/{projectId}/issues/`; `.catch` rethrows `error.response.data` | JSON body | error shape is server-defined, not typed |
+| 2 | MobX store | `apps/web/core/store/issue/helpers/base-issues.store.ts:534` | `issueService.createIssue` called; then `addIssue` to local map | `Partial<TIssue>` | store updates *after* await, not optimistic here (contrast update, step below) |
+| 3 | Service | `apps/web/core/services/issue/issue.service.ts:32-38` | POST `/api/workspaces/{slug}/projects/{projectId}/issues/`; `.catch` rethrows `error.response.data` | JSON body | error shape is server-defined, not typed |
 | 4 | DRF dispatch | `app/views/base.py:206-218` | `dispatch` wraps handler; permission + auth run first | — | except-branch returns `exc` (investigate — see risk register) |
-| 5 | Permission | `permissions/base.py:19-84` | `@allow_permission([ADMIN, MEMBER])` checks ProjectMember role | — | GUEST cannot create (decorator omits GUEST) |
-| 6 | Handler | `issue/base.py:394-406` | `IssueCreateSerializer` validates; date + HTML sanitize (`serializers/issue.py:123-141`) | validated attrs | — |
+| 5 | Permission | `apps/api/plane/app/permissions/base.py:19-84` | `@allow_permission([ADMIN, MEMBER])` checks ProjectMember role | — | GUEST cannot create (decorator omits GUEST) |
+| 6 | Handler | `issue/base.py:394-406` | `IssueCreateSerializer` validates; date + HTML sanitize (`apps/api/plane/app/serializers/issue.py:123-141`) | validated attrs | — |
 | 7 | Model save | `db/models/issue.py:206-236` | `pg_advisory_xact_lock(project_id)` → compute `sequence_id` and `sort_order` → save → create IssueSequence row | row | **invariant**: per-project sequence uniqueness under concurrency |
 | 8 | Async fan-out | `issue/base.py:410-477` | `issue_activity.delay(...)`, `model_activity.delay(...)`, `issue_description_version_task.delay(...)` | task args (JSON) | side effects run out-of-band; failures invisible to the request |
 | 9 | Response | `issue/base.py:478` | Re-query with annotations, timezone-convert, return 201 | serialized issue | extra query after write |
 
-Validation and authorization: role check at `permissions/base.py:53-78`; field validation at `serializers/issue.py:123-141` (start≤target date, HTML sanitization).
+Validation and authorization: role check at `apps/api/plane/app/permissions/base.py:53-78`; field validation at `apps/api/plane/app/serializers/issue.py:123-141` (start≤target date, HTML sanitization).
 
-Persistence and side effects: the advisory lock (`issue.py:211-215`) serializes sequence assignment per project — this is the flow's key **invariant**. Three Celery tasks fire *after* the row commits; none blocks the response.
+Persistence and side effects: the advisory lock (`apps/api/plane/db/models/issue.py:211-215`) serializes sequence assignment per project — this is the flow's key **invariant**. Three Celery tasks fire *after* the row commits; none blocks the response.
 
 Tests that cover it: contract tests exist for cycles/labels/workspace/project (`apps/api/plane/tests/contract/`), and `test_issue_model` under `tests/unit/models/` (directory confirmed). Direct create-endpoint contract coverage: not confirmed by file read — investigate before claiming coverage.
 
@@ -40,7 +40,7 @@ What seniors notice: the advisory lock is a deliberate choice over a DB sequence
 
 Interview angle: "How do you generate a per-tenant sequential ID safely under concurrency?" — this flow is your concrete answer (advisory lock vs unique-constraint-retry vs sequence-per-tenant).
 
-Drill: draw the failure timeline if the process crashes between `super().save()` (issue.py:234) and `IssueSequence.objects.create` (issue.py:236). What's inconsistent? Is the atomic block enough?
+Drill: draw the failure timeline if the process crashes between `super().save()` (apps/api/plane/db/models/issue.py:234) and `IssueSequence.objects.create` (apps/api/plane/db/models/issue.py:236). What's inconsistent? Is the atomic block enough?
 
 Self-grade: Basic — you can name the endpoint. Solid — you trace the sequence assignment and the three tasks. Strong — you explain the advisory lock's tradeoff and the crash-window question.
 
@@ -157,7 +157,7 @@ Open these files first:
 
 Trace: request arrives with `session-id` cookie → `BaseSessionAuthentication` authenticates (subclass that no-ops `enforce_csrf`) → DRF `IsAuthenticated` gates authentication → then the per-method `@allow_permission([...])` decorator runs a `WorkspaceMember`/`ProjectMember` existence-and-role query → handler runs or 403.
 
-Validation and authorization: authn is session-cookie based (`SESSION_COOKIE_HTTPONLY=True`, `common.py:332`). Authz is **not** a DRF permission class per view — it's a decorator per method (`permissions/base.py`). The creator override (`base.py:24-38`) lets a resource owner act regardless of role.
+Validation and authorization: authn is session-cookie based (`SESSION_COOKIE_HTTPONLY=True`, `apps/api/plane/settings/common.py:332`). Authz is **not** a DRF permission class per view — it's a decorator per method (`permissions/base.py`). The creator override (`apps/api/plane/app/permissions/base.py:24-38`) lets a resource owner act regardless of role.
 
 Persistence and side effects: each permission check is 1-2 DB queries (WorkspaceMember/ProjectMember `.exists()`), run on every request. That's a **latency** and query-count cost worth noting.
 
@@ -165,7 +165,7 @@ Tests: `tests/contract/app/test_authentication.py` exists (confirmed).
 
 What juniors usually miss: that authz here queries membership tables on every call rather than reading a claim from the session/JWT. And that CSRF is deliberately disabled for the REST API (`session.py`), relying on cookie `SameSite` + CORS credentialed origins instead.
 
-What seniors notice: disabling CSRF on cookie-auth endpoints is safe *only* if `SameSite` and CORS are locked down — see `05-quality-engineering/05-security-checklist.md`. And the workspace-admin fallback (`base.py:64-78`) means a workspace admin bypasses project-role checks.
+What seniors notice: disabling CSRF on cookie-auth endpoints is safe *only* if `SameSite` and CORS are locked down — see `05-quality-engineering/05-security-checklist.md`. And the workspace-admin fallback (`apps/api/plane/app/permissions/base.py:64-78`) means a workspace admin bypasses project-role checks.
 
 Interview angle: "You have session-cookie auth on a REST API. What protects you from CSRF?" This flow is the answer (SameSite + credentialed-CORS allowlist, CSRF middleware intentionally off for the API). Also "where should authorization live?" (middleware vs decorator vs query — this repo uses decorator + in-query, and why).
 
@@ -197,7 +197,7 @@ Trace:
 | 6 | Store | `database.ts:74-137` | binary → {binary, html, json}, PATCH Django; 413 → force-close across servers | large docs rejected |
 | 7 | Broadcast | `lib/stateless.ts` | relay collaborative events to peers | — |
 
-Validation and authorization: the WS handshake re-authenticates against the Django API (`auth.ts:81`) — the live server has no session store of its own. It checks the token's user id matches the fetched user (`auth.ts:82-84`).
+Validation and authorization: the WS handshake re-authenticates against the Django API (`apps/live/src/lib/auth.ts:81`) — the live server has no session store of its own. It checks the token's user id matches the fetched user (`apps/live/src/lib/auth.ts:82-84`).
 
 Persistence and side effects: the document's source of truth during a session is the in-memory Yjs doc; Postgres is written on a 10s debounce. On a 413 (too large) the server force-closes connections across all live instances via Redis (`database.ts:120-133`).
 

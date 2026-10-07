@@ -7,7 +7,7 @@ Senior katas — each a self-contained exercise with self-grading criteria. Unli
 ## Kata 1: Fix the boundary leak (split authorization)
 Task: guest row-level authz lives in the query (`views/issue/base.py:299-310`), separate from the decorator gate. Design a change so a new list endpoint can't forget it.
 Deliverable: a design note proposing a `visible_to(user, project)` manager/queryset helper, applied to list + counts.
-Self-grade: **Strong** if you apply it to the *total-count* queryset too (`base.py:275, 310`), name the migration order, and identify what breaks if a caller bypasses the helper. **Weak** if you only fix the one endpoint.
+Self-grade: **Strong** if you apply it to the *total-count* queryset too (`apps/api/plane/app/views/issue/base.py:275, 310`), name the migration order, and identify what breaks if a caller bypasses the helper. **Weak** if you only fix the one endpoint.
 
 ## Kata 2: Design the outbox
 Task: make webhook delivery survive a broker outage.
@@ -45,7 +45,7 @@ Deliverable: use the RFC template in `07-career-and-collaboration/02`. Problem, 
 Self-grade: Strong if you include a *rejected alternative* with a reason and a concrete rollback. Weak if it reads as a spec with no tradeoffs.
 
 ## Kata 9: Review a flawed PR (the dispatch bug)
-Task: the `dispatch` except branch returns `exc` not `response` (`views/base.py:111-123, 206-218`). Write the review.
+Task: the `dispatch` except branch returns `exc` not `response` (`apps/api/plane/app/views/base.py:111-123, 206-218`). Write the review.
 Deliverable: a comment that (a) states the concern precisely, (b) proposes how to *confirm* reachability (a test), (c) suggests the fix without assuming it's definitely broken.
 Self-grade: Strong if you ask for a test to confirm before demanding a change (it's labeled investigate for a reason) and you're specific about the failure. Weak if you either ignore it or assert it's broken without evidence.
 

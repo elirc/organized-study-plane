@@ -12,7 +12,7 @@ Follow-ups: why must render be pure; what runs in commit. Drill: explain why Pla
 ## Q2: How does MobX know what to re-render?
 Round: frontend. Anchor: `apps/web/core/store/issue/helpers/base-issues.store.ts:207-251` (`makeObservable`).
 Junior: "it watches state." Mid: `observer` components track which observables they *read* during render and re-render only when those change — fine-grained, no manual selectors. Senior: reading an observable outside an `observer` doesn't subscribe (a common bug); mutations should be in actions (`runInAction`, L605) so observers see consistent state. Failure mode: destructuring an observable early can lose reactivity.
-Follow-ups: MobX vs Redux vs React Query. Drill: why is `removeIssue`'s list mutation wrapped in `runInAction` (`base-issues.store.ts:605`)?
+Follow-ups: MobX vs Redux vs React Query. Drill: why is `removeIssue`'s list mutation wrapped in `runInAction` (`apps/web/core/store/issue/helpers/base-issues.store.ts:605`)?
 
 ## Q3: MobX vs Redux vs React Query — when each?
 Round: frontend. Anchor: Plane uses MobX for client state + a services layer for server state, no React Query.

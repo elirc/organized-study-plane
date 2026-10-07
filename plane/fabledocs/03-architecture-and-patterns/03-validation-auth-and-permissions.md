@@ -5,14 +5,14 @@ Three distinct concerns, often conflated by juniors: **validation** (is the inpu
 ## Validation layers
 
 1. **Serializer field validation** — `IssueCreateSerializer` (`apps/api/plane/app/serializers/issue.py:82-142`): type coercion via `PrimaryKeyRelatedField`, `validate()` enforcing start ≤ target date and HTML sanitization (`validate_html_content`, L134-141). This is the primary gate.
-2. **Model-level constraints** — `MinValueValidator/MaxValueValidator` on `point` (`issue.py:127`), unique constraints (`IssueRelation`, `issue.py:298-306`), DB `CHECK`/`NOT NULL`.
+2. **Model-level constraints** — `MinValueValidator/MaxValueValidator` on `point` (`apps/api/plane/db/models/issue.py:127`), unique constraints (`IssueRelation`, `apps/api/plane/db/models/issue.py:298-306`), DB `CHECK`/`NOT NULL`.
 3. **Query-param validation** — ad hoc in views (e.g. `group_by == sub_group_by` rejected at `views/issue/base.py:314-320`; required `issues` param at `IssueListEndpoint`, L88-89).
 
 **Senior noticing**: validation is layered defense — the serializer catches most, the DB is the last line. HTML sanitization at the serializer (not the client) is the XSS boundary; the client `Partial<TIssue>` type guarantees nothing at runtime.
 
 ## Authentication
 
-- **App API**: session cookie (`BaseSessionAuthentication`, `apps/api/plane/authentication/session.py`), with `SESSION_COOKIE_HTTPONLY=True` (`settings/common.py:332`) and CSRF **intentionally disabled** for REST (`session.py:10-11`). Safe only under `SameSite` cookies + a credentialed-CORS allowlist (`common.py:136-148, 344-348`).
+- **App API**: session cookie (`BaseSessionAuthentication`, `apps/api/plane/authentication/session.py`), with `SESSION_COOKIE_HTTPONLY=True` (`settings/common.py:332`) and CSRF **intentionally disabled** for REST (`apps/api/plane/authentication/session.py:10-11`). Safe only under `SameSite` cookies + a credentialed-CORS allowlist (`apps/api/plane/settings/common.py:136-148, 344-348`).
 - **External API** (`api/v1/`): API-key based, with per-key rate throttles (`apps/api/plane/api/views/base.py:62-75`).
 - **Public API** (`api/public/`): `AllowAny` — authorization keyed on published boards, not users.
 - **Live server**: delegates to the API via cookie (`apps/live/src/lib/auth.ts`).
@@ -29,8 +29,8 @@ The core mechanism is the **`allow_permission` decorator** (`apps/api/plane/app/
 ```
 
 It runs a `ProjectMember`/`WorkspaceMember` `.exists()` query with the allowed roles. Three subtleties:
-1. **Creator override** (`base.py:24-38`): a resource's creator proceeds regardless of role.
-2. **Workspace-admin fallback** (`base.py:64-78`): a workspace admin who is a project member proceeds even without the project role — a privilege escalation path to keep in mind.
+1. **Creator override** (`apps/api/plane/app/permissions/base.py:24-38`): a resource's creator proceeds regardless of role.
+2. **Workspace-admin fallback** (`apps/api/plane/app/permissions/base.py:64-78`): a workspace admin who is a project member proceeds even without the project role — a privilege escalation path to keep in mind.
 3. **Row-level authz in the query** (`views/issue/base.py:299-310`): guests without `guest_view_all_features` see only issues they created — enforced in the queryset, not the decorator.
 
 ## Tenant / resource isolation (IDOR defense)

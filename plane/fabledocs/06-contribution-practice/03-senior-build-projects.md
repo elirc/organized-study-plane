@@ -53,7 +53,7 @@ Design checklist:
 - Tenant scoping baked into every query (IDOR).
 - Ranking + highlighting.
 Architecture decisions: FTS column vs separate index service; sync-on-write vs async reindex.
-Likely files: migration adding tsvector + GIN, `views/search/`, `db/models/issue.py` (maintain vector on save — note `description_stripped` already exists at `issue.py:138`, a natural FTS source).
+Likely files: migration adding tsvector + GIN, `views/search/`, `db/models/issue.py` (maintain vector on save — note `description_stripped` already exists at `apps/api/plane/db/models/issue.py:138`, a natural FTS source).
 Migration: add column nullable, backfill async, add index concurrently, then switch search path.
 Test plan: relevance ordering; tenant isolation; description updates reflected.
 Performance plan: measure GIN index size and query latency at scale; `description_stripped` avoids re-parsing HTML.
@@ -111,7 +111,7 @@ Migration: add scope fields nullable (default = full access → backward compati
 Test plan: a read-only key can't write; a project-scoped key can't touch other projects.
 Security plan: this *is* the security feature — default-deny on unknown scopes.
 Rollout/rollback: existing keys default to full scope (no behavior change); new keys opt into limits.
-Stretch: per-key rate limits (throttles already keyed on API key, `api/views/base.py:62-75`).
+Stretch: per-key rate limits (throttles already keyed on API key, `apps/api/plane/api/views/base.py:62-75`).
 
 ---
 

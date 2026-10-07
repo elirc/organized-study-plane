@@ -6,7 +6,7 @@ The operating question for every flow: **"how would I know this broke?"** If the
 
 - **Structured logging**: `@plane/logger` on the Node side (`apps/live` uses `logger`/`loggerMiddleware`, `server.ts:17, 63`); `plane.utils.exception_logger.log_exception` and per-module loggers on the Python side (e.g. `logging.getLogger("plane.worker")`, `webhook_task.py:84`).
 - **Error tracking**: Sentry is wired via env (`turbo.json` globalEnv `SENTRY_*`, `VITE_SENTRY_*`) across apps.
-- **Request instrumentation**: the DEBUG dispatch prints per-request query counts (`views/base.py:115-118`) — dev-only but a great local signal.
+- **Request instrumentation**: the DEBUG dispatch prints per-request query counts (`apps/api/plane/app/views/base.py:115-118`) — dev-only but a great local signal.
 - **Health checks**: `apps/live/src/controllers/health.controller.ts`; the proxy/compose likely health-check services (confirm in `docker-compose.yml`).
 - **Webhook delivery logs**: every webhook attempt is logged with request/response/retry count to Mongo (fallback Postgres) — `webhook_task.py:94-141`. This is genuinely good delivery observability.
 - **Request IDs**: the live server propagates `x-request-id` (`lib/auth.ts:69`) for tracing a WS connection.

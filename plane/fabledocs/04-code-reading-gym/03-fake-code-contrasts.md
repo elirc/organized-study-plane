@@ -17,7 +17,7 @@ Better:
 // Illustrative fake code: not from this repo
 function IssueCard({ issue }) {
   return <div dangerouslySetInnerHTML={{ __html: issue.description_html }} />;
-  // only safe because the server sanitized it — see serializers/issue.py:134-141
+  // only safe because the server sanitized it — see apps/api/plane/app/serializers/issue.py:134-141
 }
 ```
 Real anchor: the server sanitizes HTML at write time (`apps/api/plane/app/serializers/issue.py:134-141`), so the client can trust `description_html`. Lesson: know *where* the trust boundary is. Don't sanitize on the client and skip the server; do the opposite.

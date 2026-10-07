@@ -34,7 +34,7 @@ def test_start_after_target_date_rejected():
     assert not s.is_valid()
     assert "target" in str(s.errors).lower()
 ```
-Targets `serializers/issue.py:123-141`.
+Targets `apps/api/plane/app/serializers/issue.py:123-141`.
 
 ## Recipe 3: Permission failure (contract — guest cannot create)
 

@@ -5,14 +5,14 @@ Every command marked __verified__ (run while writing these docs) or __inferred__
 ## Setup
 
 ```bash
-./setup.sh                                    # copy .env.example files   __inferred__ (setup.sh:23-30)
+./setup.sh                                    # copy .env.example files   __inferred__ (setup.sh:22-59)
 pnpm install                                  # install JS workspace       __inferred__
 ```
 
 ## Dev / run (JS)
 
 ```bash
-pnpm dev                                       # all apps via turbo (concurrency 18)  __inferred__ (package.json:11)
+pnpm dev                                       # all apps via turbo (concurrency 18)  __inferred__ (package.json:10)
 pnpm --filter web dev                          # just web on :3000                    __inferred__
 pnpm --filter live dev                         # live server (tsdown watch + node)    __inferred__ (apps/live/package.json)
 pnpm --filter admin dev                        # admin app                            __inferred__
@@ -22,7 +22,7 @@ pnpm --filter space dev                        # public space app               
 ## Build
 
 ```bash
-pnpm build                                     # turbo run build              __inferred__ (package.json:8)
+pnpm build                                     # turbo run build              __inferred__ (package.json:9)
 pnpm --filter web build                        # react-router build           __inferred__
 pnpm --filter live build                       # tsc --noEmit && tsdown       __inferred__
 ```
@@ -30,7 +30,7 @@ pnpm --filter live build                       # tsc --noEmit && tsdown       __
 ## Quality gates
 
 ```bash
-pnpm check                                     # format + lint + types (all)  __inferred__ (package.json:15)
+pnpm check                                     # format + lint + types (all)  __inferred__ (package.json:16)
 pnpm check:types                               # turbo run check:types        __inferred__
 pnpm check:lint                                # oxlint                        __inferred__
 pnpm check:format                              # oxfmt --check                 __inferred__
@@ -83,7 +83,7 @@ docker compose logs -f bgworker                # follow Celery worker         __
 ## OpenAPI / schema (when enabled)
 
 ```bash
-# ENABLE_DRF_SPECTACULAR must be truthy (urls.py:25)
+# ENABLE_DRF_SPECTACULAR must be truthy (apps/api/plane/urls.py:26)
 # then: /api/schema/, /api/schema/swagger-ui/, /api/schema/redoc/   __inferred__
 ```
 

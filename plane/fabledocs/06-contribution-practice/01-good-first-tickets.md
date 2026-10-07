@@ -9,7 +9,7 @@ Template reminder: read the anchors first, follow the existing pattern, and be a
 ## Ticket 1: Add a runtime-typed error shape to `IssueService` catches
 Difficulty: Easy — Est: 2-3h. Skills: TS types, error handling.
 Story: As a developer, I want `createIssue`'s rejection to carry a known type so callers stop treating it as `any`.
-Why good: `issue.service.ts:36` rethrows `error.response.data` untyped; a small type improves every caller. Blast radius: one file + a type.
+Why good: `apps/web/core/services/issue/issue.service.ts:36` rethrows `error.response.data` untyped; a small type improves every caller. Blast radius: one file + a type.
 Read first: `apps/web/core/services/issue/issue.service.ts:32-60`, `apps/web/core/services/api.service.ts:25-35`.
 Files touched: `issue.service.ts`, a shared `TApiError` in `packages/types`.
 Plan: 1) define `TApiError` (message/error/status). 2) narrow in `.catch`. 3) update one caller to use it.
@@ -69,7 +69,7 @@ Interview story potential: "added coverage to a service's health endpoint."
 ## Ticket 7: Replace a magic role number with the ROLE enum
 Difficulty: Easy — Est: 1-2h. Skills: readability.
 Story: As a reader, I want `role=5` replaced with `ROLE.GUEST.value`.
-Why good: `apps/api/plane/app/views/issue/base.py:304` uses the literal `5`; the enum exists (`permissions/base.py:13-17`).
+Why good: `apps/api/plane/app/views/issue/base.py:304` uses the literal `5`; the enum exists (`apps/api/plane/app/permissions/base.py:13-17`).
 Read first: both anchors.
 Files touched: `issue/base.py` (and any other literal role usages you find).
 Plan: import ROLE, replace literals, grep for more.
@@ -130,8 +130,8 @@ What could go wrong: don't change inferred types accidentally. Interview story p
 ## Ticket 14: Cover the 401 interceptor redirect logic
 Difficulty: Medium — Est: 3h. Skills: vitest, mocking window.
 Story: As a maintainer, I want a test that a 401 triggers the login redirect with `next_path`.
-Why good: `api.service.ts:29-34` is auth-critical and untested.
-Read first: `api.service.ts:25-36`, `apps/web/vitest.config.ts`.
+Why good: `apps/web/core/services/api.service.ts:29-34` is auth-critical and untested.
+Read first: `apps/web/core/services/api.service.ts:25-36`, `apps/web/vitest.config.ts`.
 Files touched: a test near the service.
 Plan: mock axios error, stub `window.location`, assert replace URL.
 What could go wrong: jsdom location stubbing is finicky. Interview story potential: "tested session-expiry redirect behavior."
@@ -146,7 +146,7 @@ Interview story potential: "clarified a confusing domain term for onboarding."
 ## Ticket 16: De-duplicate the `fields`/`expand` property pair across base views
 Difficulty: Easy — Est: 2h. Skills: DRY.
 Story: As a maintainer, I want the identical `fields`/`expand` properties defined once.
-Why good: `base.py:138-146` and `228-236` duplicate them.
+Why good: `apps/api/plane/app/views/base.py:138-146` and `228-236` duplicate them.
 Read first: both.
 Files touched: `base.py`.
 What could go wrong: `project_id` differs between the two classes — don't merge that. Interview story potential: "carefully de-duplicated shared view logic while preserving a real difference."

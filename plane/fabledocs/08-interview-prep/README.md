@@ -25,6 +25,6 @@ Some loops fold in a **debugging** or **code-review** round (`05`).
 
 ## The golden rule
 
-Answer with a **concrete example, a tradeoff, and a failure mode** — not a definition. "Optimistic UI updates the client before the server confirms" is a definition. "In Plane's issue store, `issueUpdate` snapshots the issue, mutates optimistically, and rolls back on failure (`base-issues.store.ts:554-588`) — the tradeoff is overlapping updates can restore stale state" is a mid-level answer. The anchors in these cards are your supply of concrete examples; learn a handful cold.
+Answer with a **concrete example, a tradeoff, and a failure mode** — not a definition. "Optimistic UI updates the client before the server confirms" is a definition. "In Plane's issue store, `issueUpdate` snapshots the issue, mutates optimistically, and rolls back on failure (`apps/web/core/store/issue/helpers/base-issues.store.ts:554-588`) — the tradeoff is overlapping updates can restore stale state" is a mid-level answer. The anchors in these cards are your supply of concrete examples; learn a handful cold.
 
 Cross-links back into the curriculum are noted on each card. Start with `07-two-week-cram-plan.md` if you're time-boxed.

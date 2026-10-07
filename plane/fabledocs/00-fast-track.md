@@ -6,18 +6,18 @@ Goal: by Sunday night you can run Plane locally, trace two end-to-end flows alou
 
 All commands below are __inferred__ from `package.json`, `turbo.json`, `docker-compose-local.yml`, and `apps/api/pytest.ini` — none were executed while writing this doc (see `09-reference/verification-log.md`). Expect friction; treat any deviation as your first learning exercise.
 
-Prereqs: Node ≥ 22.18.0, pnpm 10.x (`packageManager` pin in `package.json:60`), Docker, Python 3.12+ for the API if you run it outside Docker.
+Prereqs: Node ≥ 22.18.0, pnpm 10.x (`packageManager` pin in `package.json:40`), Docker, Python 3.12+ for the API if you run it outside Docker.
 
 ```bash
 # 1. Environment files
-./setup.sh                     # copies .env.example files into place (setup.sh:23-30)
+./setup.sh                     # copies .env.example files into place (setup.sh:22-59)
 
 # 2. Infra (Postgres 15.7, Valkey, RabbitMQ, MinIO) — use the local compose file
 docker compose -f docker-compose-local.yml up -d
 
 # 3. JS workspace
 pnpm install
-pnpm dev                       # turbo run dev --concurrency=18 (package.json:11)
+pnpm dev                       # turbo run dev --concurrency=18 (package.json:10)
 # web on :3000 (apps/web/package.json: "dev": "react-router dev --port 3000")
 
 # 4. API (if running outside Docker)
@@ -46,7 +46,7 @@ The full stack in Docker is simpler for a first run: `docker compose up -d` star
 
 Do these as **teach-backs**: explain each step out loud as if an interviewer asked "walk me through what happens when…". Full trace tables are in `01-codebase-cartography/05-key-flows.md`.
 
-**Flow A — creating a work item:** UI form → `ProjectIssues.createIssue` (`apps/web/core/store/issue/project/issue.store.ts:194`) → `BaseIssuesStore.createIssue` (`base-issues.store.ts:526-543`) → `IssueService.createIssue` POST (`apps/web/core/services/issue/issue.service.ts:32-38`) → `IssueViewSet.create` (`apps/api/plane/app/views/issue/base.py:393-479`) → serializer validation → `Issue.save()` advisory-lock sequence assignment (`apps/api/plane/db/models/issue.py:206-236`) → three Celery tasks fired (`issue/base.py:410-477`) → 201 response → store updates.
+**Flow A — creating a work item:** UI form → `ProjectIssues.createIssue` (`apps/web/core/store/issue/project/issue.store.ts:194`) → `BaseIssuesStore.createIssue` (`apps/web/core/store/issue/helpers/base-issues.store.ts:526-543`) → `IssueService.createIssue` POST (`apps/web/core/services/issue/issue.service.ts:32-38`) → `IssueViewSet.create` (`apps/api/plane/app/views/issue/base.py:393-479`) → serializer validation → `Issue.save()` advisory-lock sequence assignment (`apps/api/plane/db/models/issue.py:206-236`) → three Celery tasks fired (`issue/base.py:410-477`) → 201 response → store updates.
 
 **Flow B — a page keystroke:** editor Yjs update → WebSocket to live server → `onAuthenticate` cookie check (`apps/live/src/lib/auth.ts:25-75`) → debounced 10s (`apps/live/src/hocuspocus.ts:50`) → `storeDocument` converts binary → HTML/JSON/base64 and PATCHes the Django API (`apps/live/src/extensions/database.ts:74-93`).
 

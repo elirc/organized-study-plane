@@ -16,7 +16,7 @@ Rule for the whole plan: **every concept must be attached to a Plane anchor you 
 
 **Day 5 — Async + reliability.** Flow 4 + `03-architecture-and-patterns/04`. Output: design reliable webhook delivery (retries/backoff/HMAC/SSRF + outbox/DLQ gaps).
 
-**Day 6 — Frontend.** `02-stack-and-language-mastery/02` (React/MobX) + `08-interview-prep/02` cards Q1-Q5, Q9. Output: explain optimistic update + rollback with the `base-issues.store.ts:554-588` anchor.
+**Day 6 — Frontend.** `02-stack-and-language-mastery/02` (React/MobX) + `08-interview-prep/02` cards Q1-Q5, Q9. Output: explain optimistic update + rollback with the `apps/web/core/store/issue/helpers/base-issues.store.ts:554-588` anchor.
 
 **Day 7 — CHECKPOINT + real-time.** Flow 6 (live server) + self-assess. Output: a mock **system-design** run of `08-interview-prep/04` Steps 0-4, timed 20 min, recorded.
 Checkpoint test (score yourself): can you (a) draw the architecture, (b) trace create end-to-end, (c) explain the sequence invariant, (d) justify CSRF-off, (e) design webhook delivery? If any is shaky, reread that flow before Week 2.

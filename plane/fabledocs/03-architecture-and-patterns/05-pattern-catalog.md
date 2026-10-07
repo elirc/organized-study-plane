@@ -14,7 +14,7 @@ Real example: `apps/api/plane/app/views/base.py:48-146` (`BaseViewSet`) and `149
 
 Second example: `apps/live/src/server.ts:27-40` — the `Server` class centralizes middleware setup for the Node side.
 
-Why this implementation works: exception mapping lives in one place, so a DB `IntegrityError` becomes a 400 everywhere consistently (`base.py:80-84`).
+Why this implementation works: exception mapping lives in one place, so a DB `IntegrityError` becomes a 400 everywhere consistently (`apps/api/plane/app/views/base.py:80-84`).
 
 Failure modes: base classes accumulate — `BaseViewSet` mixes in four responsibilities (Timezone, ReadReplica, ModelViewSet, Paginator). Adding a fifth concern here has wide **blast radius**.
 
@@ -60,13 +60,13 @@ Second example: `Issue.issue_objects` (`apps/api/plane/db/models/issue.py:93-102
 
 Why this implementation works: `objects` is safe-by-default; you have to opt into `all_objects` to see deleted rows. Cascading soft-delete is handled async.
 
-Failure modes: unique constraints must account for `deleted_at` or you can't recreate a "deleted" row — see `IssueRelation`'s partial unique constraint (`issue.py:300-306`). And `objects.all()` silently hides rows, which surprises people writing reports.
+Failure modes: unique constraints must account for `deleted_at` or you can't recreate a "deleted" row — see `IssueRelation`'s partial unique constraint (`apps/api/plane/db/models/issue.py:300-306`). And `objects.all()` silently hides rows, which surprises people writing reports.
 
 Use it when: audit/recovery matters. Avoid it when: hard delete is required for compliance (GDPR erase) — soft delete leaves data.
 
 Interview angle: "How do you implement soft delete without breaking uniqueness?" (partial unique index on `deleted_at IS NULL`).
 
-Drill: why does `IssueRelation` need both `unique_together` *and* a `UniqueConstraint` with a condition (`issue.py:298-306`)?
+Drill: why does `IssueRelation` need both `unique_together` *and* a `UniqueConstraint` with a condition (`apps/api/plane/db/models/issue.py:298-306`)?
 
 ---
 
@@ -100,7 +100,7 @@ General shape: snapshot current state → apply change locally → call API → 
 
 Real example: `apps/web/core/store/issue/helpers/base-issues.store.ts:554-588` — `issueUpdate` clones `issueBeforeUpdate`, mutates the store, awaits the API, and on `catch` writes the snapshot back.
 
-Second example: `removeIssue` (`base-issues.store.ts:596-609`) updates parent stats optimistically before the API call.
+Second example: `removeIssue` (`apps/web/core/store/issue/helpers/base-issues.store.ts:596-609`) updates parent stats optimistically before the API call.
 
 Why this implementation works: the snapshot is a deep `clone`, so the rollback is a true revert, not a partial merge.
 
@@ -124,9 +124,9 @@ Real example: `apps/web/core/services/api.service.ts:11-64` (base) and `apps/web
 
 Second example: the whole `packages/services/src/` tree mirrors this for shared clients.
 
-Why this implementation works: the 401 interceptor (`api.service.ts:29-34`) centralizes session-expiry handling; every service inherits it.
+Why this implementation works: the 401 interceptor (`apps/web/core/services/api.service.ts:29-34`) centralizes session-expiry handling; every service inherits it.
 
-Failure modes: errors are rethrown as `error.response.data` (`issue.service.ts:36`) — an untyped `any`. Callers can't rely on error shape. And `withCredentials: true` (`api.service.ts:19`) means every request carries cookies, so CORS must be locked down.
+Failure modes: errors are rethrown as `error.response.data` (`apps/web/core/services/issue/issue.service.ts:36`) — an untyped `any`. Callers can't rely on error shape. And `withCredentials: true` (`apps/web/core/services/api.service.ts:19`) means every request carries cookies, so CORS must be locked down.
 
 Use it when: you have many endpoints and want typed, testable clients. Avoid it when: a one-off `fetch` in a loader suffices.
 
@@ -234,7 +234,7 @@ Second example: `apps/web/core/store/root.store.ts` (top-level).
 
 Why this implementation works: cross-store reads (an issue store reading the member map) go through the root, keeping wiring explicit.
 
-Failure modes: tight coupling — the root imports plane-web (EE) stores directly (`root.store.ts:12-26`), so the CE/EE seam runs through here. Circular references are easy to create.
+Failure modes: tight coupling — the root imports plane-web (EE) stores directly (`apps/web/core/store/issue/root.store.ts:12-26`), so the CE/EE seam runs through here. Circular references are easy to create.
 
 Use it when: many stateful domains interrelate. Avoid it when: local component state or a query cache would do.
 
@@ -316,7 +316,7 @@ Real example: `apps/api/plane/app/views/issue/base.py:215-251` (`apply_annotatio
 
 Why this implementation works: one query returns rows plus their counts; the DB does the aggregation.
 
-Failure modes: many subqueries make a wide, slow query; `distinct()` after annotation (`base.py:138`) can interact badly with ordering. Wrong index → sequential scans.
+Failure modes: many subqueries make a wide, slow query; `distinct()` after annotation (`apps/api/plane/app/views/issue/base.py:138`) can interact badly with ordering. Wrong index → sequential scans.
 
 Use it when: list + per-row aggregates. Avoid it when: a `prefetch_related` + Python count is simpler and small.
 

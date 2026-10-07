@@ -9,7 +9,7 @@ Written as if I owned this codebase for three months. Strengths first (so you ca
 3. **Uniform base-model mixins.** Audit fields + soft-delete + change-tracking across ~31 models (`db/mixins.py`) means consistent behavior for free, and a single place to change the policy.
 4. **Defense-in-depth on outbound webhooks.** HMAC signing + send-time SSRF re-validation + retry/backoff/jitter + circuit-break (`bgtasks/webhook_task.py`). This is more careful than most codebases.
 5. **Tenant-scoped lookups as IDOR defense.** Object queries filter workspace+project from the URL, so id-guessing across tenants fails structurally.
-6. **Sparse fieldsets** (`?fields=`/`?expand=`, `views/base.py:138-146`) — a pragmatic payload-control mechanism without GraphQL's complexity.
+6. **Sparse fieldsets** (`?fields=`/`?expand=`, `apps/api/plane/app/views/base.py:138-146`) — a pragmatic payload-control mechanism without GraphQL's complexity.
 
 ## Risks and tradeoffs
 
@@ -19,10 +19,10 @@ Written as if I owned this codebase for three months. Strengths first (so you ca
 | Activity task swallows all errors, no metric/DLQ | `issue_activities_task.py:1612-1614` | Confirmed | Silent loss of audit history |
 | Async effects lost if broker down at enqueue | no outbox; `.delay()` at `issue/base.py:410-477` | Confirmed (design gap) | Missing activity/webhooks/notifications |
 | Possible non-idempotent activity inserts on retry | `bulk_create` w/o dedupe key `L1589` | Investigate | Duplicate history rows |
-| `dispatch` returns `exc` not `response` in except branch | `views/base.py:111-123, 206-218` | Investigate | Malformed error responses in an edge path |
-| `requests.post` may follow redirects past SSRF check | `webhook_task.py:333` (no `allow_redirects=False`) | Investigate | SSRF redirect bypass |
+| `dispatch` returns `exc` not `response` in except branch | `apps/api/plane/app/views/base.py:121-123` (and the twin at `206-218`): builds `response = self.handle_exception(exc)` then `return exc` | Confirmed in code; reachability narrow (DRF's own `APIView.dispatch` already routes view exceptions through `handle_exception`, so only exceptions escaping that — e.g. from `finalize_response` — land here) | Django receives an exception object instead of an `HttpResponse` → 500 with a confusing trace |
+| `requests.post` follows redirects past the SSRF check | `bgtasks/webhook_task.py:330` validates only `webhook.url`; `:333` calls `requests.post(...)` with no `allow_redirects=False` (requests follows redirects by default for POST) | Confirmed by code reading; not reproduced | A receiver answering 302/307 to an internal address gets the request delivered there unchecked (GET after 301/302, POST with body after 307/308) |
 | Per-request membership queries add latency | `permissions/base.py` `.exists()` per call | Confirmed | Extra DB load at scale |
-| Float `sort_order` precision exhaustion | `issue.py:157, 228-232` | Confirmed (known limitation) | Reorder eventually needs rebalancing |
+| Float `sort_order` precision exhaustion | `apps/api/plane/db/models/issue.py:157, 228-232` | Confirmed (known limitation) | Reorder eventually needs rebalancing |
 | Cross-language type drift (TS vs DRF) | `@plane/types` vs serializers | Confirmed | Runtime-only failures on field rename |
 | Two filter systems layered | `views/issue/base.py:263-272` | Confirmed | Maintenance burden, inconsistent behavior |
 | 10s edit-loss window on live crash | `hocuspocus.ts:50` | Confirmed (tradeoff) | Up to 10s lost edits |
@@ -41,7 +41,7 @@ See `09-reference/risk-register.md` for the full table with suggested tests/fixe
 **Why**: guarantees webhook/notification delivery across broker outages. **Approach**: write an outbox row in the issue's transaction; a relay publishes and marks sent; receivers use idempotency keys. **Migration**: start with webhooks only (highest external-trust need). **Tests**: broker-down scenario keeps the outbox row; relay delivers on recovery. **Blast radius**: schema + a relay worker; scoped if limited to webhooks first.
 
 ### 4. Generate TS types from the OpenAPI schema (Medium value, Medium effort)
-**Why**: closes the cross-language contract gap. **Approach**: drf-spectacular is already wired (`urls.py:25-38`); generate `@plane/types` (or a subset) from the schema in CI. **Migration**: generate alongside hand-written types, diff, then switch. **Tests**: CI fails if generated types drift. **Blast radius**: build pipeline.
+**Why**: closes the cross-language contract gap. **Approach**: drf-spectacular is already wired (`apps/api/plane/urls.py:26-38`); generate `@plane/types` (or a subset) from the schema in CI. **Migration**: generate alongside hand-written types, diff, then switch. **Tests**: CI fails if generated types drift. **Blast radius**: build pipeline.
 
 ### 5. Fix/confirm the `dispatch` except branch and webhook redirects (Low effort, correctness)
 **Why**: both are small, both are latent correctness/security issues. **Approach**: write a test that reaches each branch; fix `return exc` → `return response`; set `allow_redirects=False`. **Blast radius**: tiny, but verify no integration depends on redirects.

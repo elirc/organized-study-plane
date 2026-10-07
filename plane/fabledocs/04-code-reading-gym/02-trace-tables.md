@@ -10,10 +10,10 @@ Six data traces. Fill the "value shape" and "risk" columns yourself first, then 
 | --- | --- | --- | --- | --- | --- |
 | 1 | component form | form fields | UI | collect | none |
 | 2 | `store/issue/project/issue.store.ts:194` | `Partial<TIssue>` | store | pass through, mark projectId active | — |
-| 3 | `helpers/base-issues.store.ts:534` | `Partial<TIssue>` | store | await service | no try/catch |
+| 3 | `apps/web/core/store/issue/helpers/base-issues.store.ts:534` | `Partial<TIssue>` | store | await service | no try/catch |
 | 4 | `services/issue/issue.service.ts:32-38` | JSON body | service | POST, unwrap `.data` | error → `any` |
 | 5 | `views/issue/base.py:397-406` | request.data | view | serializer validate | — |
-| 6 | `serializers/issue.py:123-141` | validated attrs | serializer | date check, HTML sanitize | XSS boundary |
+| 6 | `apps/api/plane/app/serializers/issue.py:123-141` | validated attrs | serializer | date check, HTML sanitize | XSS boundary |
 | 7 | `db/models/issue.py:206-236` | Issue row | model | sequence + sort under lock | concurrency invariant |
 | 8 | `views/issue/base.py:410-477` | task args | view | 3× `.delay()` | broker-down loses effects |
 | 9 | `views/issue/base.py:421-460` | serialized issue (values dict) | view | re-query + annotate + tz-convert | 2nd query; field drift vs write |
@@ -26,12 +26,12 @@ Question: at which step does the value stop being "what the client sent" and bec
 
 | Step | File/line | Value shape | Owner | Transformation | Risk |
 | --- | --- | --- | --- | --- | --- |
-| 1 | `issue.py:206` | new Issue (`_state.adding`) | model | enter atomic | — |
-| 2 | `issue.py:211-215` | lock_key (int) | model | advisory lock on project | serializes per project |
-| 3 | `issue.py:218-221` | last_sequence (int/None) | model | `Max(sequence)+1` | wrong without lock |
-| 4 | `issue.py:228-232` | sort_order (float) | model | `Max(sort_order)+10000` | float precision over time |
-| 5 | `issue.py:234` | saved row | model | `super().save()` | — |
-| 6 | `issue.py:236` | IssueSequence row | model | mirror sequence | crash window covered by atomic |
+| 1 | `apps/api/plane/db/models/issue.py:206` | new Issue (`_state.adding`) | model | enter atomic | — |
+| 2 | `apps/api/plane/db/models/issue.py:211-215` | lock_key (int) | model | advisory lock on project | serializes per project |
+| 3 | `apps/api/plane/db/models/issue.py:218-221` | last_sequence (int/None) | model | `Max(sequence)+1` | wrong without lock |
+| 4 | `apps/api/plane/db/models/issue.py:228-232` | sort_order (float) | model | `Max(sort_order)+10000` | float precision over time |
+| 5 | `apps/api/plane/db/models/issue.py:234` | saved row | model | `super().save()` | — |
+| 6 | `apps/api/plane/db/models/issue.py:236` | IssueSequence row | model | mirror sequence | crash window covered by atomic |
 
 Question: what's the value of `sequence_id` for the very first issue in a project? (1 — `last_sequence` is None, `... if last_sequence else 1`.)
 
@@ -42,10 +42,10 @@ Question: what's the value of `sequence_id` for the very first issue in a projec
 | Step | File/line | Value shape | Owner | Transformation | Risk |
 | --- | --- | --- | --- | --- | --- |
 | 1 | `views/issue/base.py:481` | decorator args | permission | `creator=True, model=Issue` | — |
-| 2 | `permissions/base.py:24-34` | WorkspaceMember exists? | permission | membership check | — |
-| 3 | `permissions/base.py:36-38` | Issue where pk + created_by=user | permission | creator short-circuit | proceeds if owner |
-| 4 | `permissions/base.py:53-63` | ProjectMember role exists? | permission | role check | — |
-| 5 | `permissions/base.py:64-78` | workspace-admin fallback | permission | admin-on-project bypass | privilege path |
+| 2 | `apps/api/plane/app/permissions/base.py:24-34` | WorkspaceMember exists? | permission | membership check | — |
+| 3 | `apps/api/plane/app/permissions/base.py:36-38` | Issue where pk + created_by=user | permission | creator short-circuit | proceeds if owner |
+| 4 | `apps/api/plane/app/permissions/base.py:53-63` | ProjectMember role exists? | permission | role check | — |
+| 5 | `apps/api/plane/app/permissions/base.py:64-78` | workspace-admin fallback | permission | admin-on-project bypass | privilege path |
 | 6 | `views/issue/base.py:485-490` | Issue where project+slug+pk | view | tenant-scoped lookup | IDOR defense |
 
 Question: a workspace ADMIN who is a GUEST on the project — can they retrieve? (Yes, via the fallback at step 5, if they're a project member.)
@@ -57,10 +57,10 @@ Question: a workspace ADMIN who is a GUEST on the project — can they retrieve?
 | Step | File/line | Value shape | Owner | Transformation | Risk |
 | --- | --- | --- | --- | --- | --- |
 | 1 | model save | raises IntegrityError | model | — | — |
-| 2 | `views/base.py:206-218` | exc | view dispatch | try super().dispatch | — |
-| 3 | `views/base.py:167-204` | exc → Response | handle_exception | maps IntegrityError → 400 | — |
-| 4 | `views/base.py:216-218` | `return exc` | dispatch | returns exc (not response) | **investigate** |
-| 5 | `services/api.service.ts:28-34` | error.response | client | 401→redirect; else reject | error is `any` |
+| 2 | `apps/api/plane/app/views/base.py:206-218` | exc | view dispatch | try super().dispatch | — |
+| 3 | `apps/api/plane/app/views/base.py:167-204` | exc → Response | handle_exception | maps IntegrityError → 400 | — |
+| 4 | `apps/api/plane/app/views/base.py:216-218` | `return exc` | dispatch | returns exc (not response) | **investigate** |
+| 5 | `apps/web/core/services/api.service.ts:28-34` | error.response | client | 401→redirect; else reject | error is `any` |
 | 6 | store `catch` | thrown value | store | rollback (if update) | overlapping-update drift |
 
 Question: trace 3 says handle_exception builds a 400 Response, but step 4 returns `exc`. Which does the client receive? (This is the investigate item — write a test to find out. See `08-interview-prep/01` Q13.)

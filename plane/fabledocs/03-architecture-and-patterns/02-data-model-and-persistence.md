@@ -33,15 +33,15 @@ Project 1──* Issue
 
 ## Invariants worth knowing
 
-1. **Per-project sequence** (`issue.py:206-236`): assigned under a Postgres transaction-scoped advisory lock so concurrent creates don't collide. Mirrored into `IssueSequence`. This is *the* persistence-invariant interview story.
-2. **Float sort_order with gaps** (`issue.py:157, 228-232`): `Max(sort_order)+10000` on insert; drag-reorder inserts a fractional value between neighbors without renumbering. Eventually precision runs out (a known limitation of float-ranking) and needs rebalancing.
-3. **Soft-delete + partial uniqueness**: `IssueRelation` has both `unique_together = [issue, related_issue, deleted_at]` and a `UniqueConstraint` conditioned on `deleted_at IS NULL` (`issue.py:298-306`). Without the partial constraint, you couldn't recreate a relation you'd soft-deleted.
-4. **Manager-enforced visibility**: `Issue.issue_objects` excludes triage/archived/drafts (`issue.py:93-102`); `Issue.objects` doesn't. Choosing the wrong manager silently changes results.
-5. **State-driven `completed_at`**: setting a state in the "completed" group stamps `completed_at`; leaving it clears it (`issue.py:199-202`).
+1. **Per-project sequence** (`apps/api/plane/db/models/issue.py:206-236`): assigned under a Postgres transaction-scoped advisory lock so concurrent creates don't collide. Mirrored into `IssueSequence`. This is *the* persistence-invariant interview story.
+2. **Float sort_order with gaps** (`apps/api/plane/db/models/issue.py:157, 228-232`): `Max(sort_order)+10000` on insert; drag-reorder inserts a fractional value between neighbors without renumbering. Eventually precision runs out (a known limitation of float-ranking) and needs rebalancing.
+3. **Soft-delete + partial uniqueness**: `IssueRelation` has both `unique_together = [issue, related_issue, deleted_at]` and a `UniqueConstraint` conditioned on `deleted_at IS NULL` (`apps/api/plane/db/models/issue.py:298-306`). Without the partial constraint, you couldn't recreate a relation you'd soft-deleted.
+4. **Manager-enforced visibility**: `Issue.issue_objects` excludes triage/archived/drafts (`apps/api/plane/db/models/issue.py:93-102`); `Issue.objects` doesn't. Choosing the wrong manager silently changes results.
+5. **State-driven `completed_at`**: setting a state in the "completed" group stamps `completed_at`; leaving it clears it (`apps/api/plane/db/models/issue.py:199-202`).
 
 ## Transaction boundaries
 
-Explicit `transaction.atomic()` appears where multi-step consistency matters — the sequence assignment block wraps the save + IssueSequence create (`issue.py:207-236`). Most single-row writes rely on Django's autocommit. The advisory lock is *inside* the atomic block so it holds for the transaction's duration and releases on commit/rollback.
+Explicit `transaction.atomic()` appears where multi-step consistency matters — the sequence assignment block wraps the save + IssueSequence create (`apps/api/plane/db/models/issue.py:207-236`). Most single-row writes rely on Django's autocommit. The advisory lock is *inside* the atomic block so it holds for the transaction's duration and releases on commit/rollback.
 
 **Consistency expectation**: within the atomic block, sequence assignment is serialized per project. Across the async boundary (activity/webhook tasks fired after commit), consistency is *eventual* — the issue exists before its activity record does.
 

@@ -87,7 +87,7 @@ Interview story: "made an at-least-once task idempotent with a dedupe key."
 ## Ticket M11: OpenAPI-generated TS types in CI
 Story: as a maintainer, I want CI to fail when the API and `@plane/types` drift.
 Design: generate types from drf-spectacular schema; diff against committed types in CI.
-Anchors: `urls.py:25-38` (schema wired behind flag), `packages/types`.
+Anchors: `apps/api/plane/urls.py:26-38` (schema wired behind flag), `packages/types`.
 Risk/rollback: build-pipeline change; generated types adopted incrementally. Blast radius: CI + types.
 Tests: a deliberate serializer rename fails CI.
 Interview story: "closed a cross-language contract gap with schema-generated types." (Strong.)

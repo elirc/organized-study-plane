@@ -13,7 +13,7 @@ The method, then five repo-specific scenarios. The method is the transferable sk
 
 The layers in Plane, in narrowing order: React component → MobX store → axios service → Caddy proxy → DRF view (auth → permission → serializer → queryset) → Postgres, with Celery workers and the live/Redis path off to the side.
 
-Tools that actually exist here: browser devtools + React devtools (web); the DEBUG query-count print in `apps/api/plane/app/views/base.py:115-118` (logs `GET - /path of Queries: N`); Django debug toolbar (`urls.py:40-46`, DEBUG only); `pytest -m unit` for fast isolation; live-server logs via `@plane/logger`; Redis CLI for the pubsub/origin keys.
+Tools that actually exist here: browser devtools + React devtools (web); the DEBUG query-count print in `apps/api/plane/app/views/base.py:115-118` (logs `GET - /path of Queries: N`); Django debug toolbar (`apps/api/plane/urls.py:41-46`, DEBUG only); `pytest -m unit` for fast isolation; live-server logs via `@plane/logger`; Redis CLI for the pubsub/origin keys.
 
 ---
 

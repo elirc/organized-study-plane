@@ -5,13 +5,13 @@ Each risk mapped to real Plane code, then a pre-merge checklist. Confirmed behav
 ## Authorization & IDOR
 
 - **Tenant-scoped lookups**: object queries filter workspace+project from the URL (`apps/api/plane/app/views/issue/base.py:485-490`). This is the primary IDOR defense — an id alone can't cross tenants.
-- **Role gating**: `@allow_permission` decorator (`permissions/base.py:19-88`). Note the **workspace-admin fallback** (`base.py:64-78`) and **creator override** (`base.py:24-38`) as privilege paths — audit them when adding sensitive actions.
-- **Row-level authz in queries**: guests see only their own issues (`base.py:299-310`) — must be applied to *every* derived queryset, including totals.
+- **Role gating**: `@allow_permission` decorator (`apps/api/plane/app/permissions/base.py:19-88`). Note the **workspace-admin fallback** (`apps/api/plane/app/permissions/base.py:64-78`) and **creator override** (`apps/api/plane/app/permissions/base.py:24-38`) as privilege paths — audit them when adding sensitive actions.
+- **Row-level authz in queries**: guests see only their own issues (`apps/api/plane/app/views/issue/base.py:299-310`) — must be applied to *every* derived queryset, including totals.
 - Check: does every new endpoint scope by tenant? Is the second (query) authz layer present where guests are allowed?
 
 ## Input validation & XSS
 
-- **HTML sanitization at the serializer**: `validate_html_content` on `description_html` (`serializers/issue.py:134-141`). This is the XSS boundary — rich text is sanitized server-side before storage. The client may render it (`dangerouslySetInnerHTML`) *because* the server sanitized.
+- **HTML sanitization at the serializer**: `validate_html_content` on `description_html` (`apps/api/plane/app/serializers/issue.py:134-141`). This is the XSS boundary — rich text is sanitized server-side before storage. The client may render it (`dangerouslySetInnerHTML`) *because* the server sanitized.
 - **Filename sanitization**: `sanitize_filename` / `path_validator` on uploads (`db/models/issue.py:20`).
 - Check: is user-supplied HTML sanitized server-side? Never trust the client's typed payload.
 
@@ -23,7 +23,7 @@ Each risk mapped to real Plane code, then a pre-merge checklist. Confirmed behav
 
 ## CSRF
 
-- **CSRF is intentionally disabled for the REST API** (`authentication/session.py:8-11`). This is safe *only* because: `SESSION_COOKIE_HTTPONLY=True` (`common.py:332`), credentialed CORS with an explicit allowlist (`common.py:136-148`), and `CSRF_TRUSTED_ORIGINS` set (`common.py:346`). If someone sets `CORS_ALLOW_ALL_ORIGINS=True` (the fallback at `common.py:145` when no origins configured) *with* credentials, that's a serious hole.
+- **CSRF is intentionally disabled for the REST API** (`authentication/session.py:8-11`). This is safe *only* because: `SESSION_COOKIE_HTTPONLY=True` (`apps/api/plane/settings/common.py:332`), credentialed CORS with an explicit allowlist (`apps/api/plane/settings/common.py:136-148`), and `CSRF_TRUSTED_ORIGINS` set (`apps/api/plane/settings/common.py:346`). If someone sets `CORS_ALLOW_ALL_ORIGINS=True` (the fallback at `apps/api/plane/settings/common.py:145` when no origins configured) *with* credentials, that's a serious hole.
 - Check: is the CORS allowlist explicit in production? Never `ALLOW_ALL_ORIGINS` + credentials.
 
 ## Injection
@@ -33,13 +33,13 @@ Each risk mapped to real Plane code, then a pre-merge checklist. Confirmed behav
 
 ## Secrets & config
 
-- Cookie flags: `SESSION_COOKIE_SECURE`/`CSRF_COOKIE_SECURE` gated on `secure_origins` (`common.py:331, 344`), `HTTPONLY=True`. Session age configurable.
+- Cookie flags: `SESSION_COOKIE_SECURE`/`CSRF_COOKIE_SECURE` gated on `secure_origins` (`apps/api/plane/settings/common.py:331, 344`), `HTTPONLY=True`. Session age configurable.
 - Secrets via env (`SECRET_KEY`, DB/Redis/S3 creds); `.env` templates from `setup.sh`.
 - Check: no secrets committed; secure cookie flags on in production (HTTPS).
 
 ## Rate limiting
 
-- Auth throttles: 30/min (`rate_limit.py:16-18`), email verification 3/hour. External API: `ApiKeyRateThrottle`/`ServiceTokenRateThrottle` (`api/views/base.py:62-75`).
+- Auth throttles: 30/min (`apps/api/plane/authentication/rate_limit.py:17-19`), email verification 3/hour. External API: `ApiKeyRateThrottle`/`ServiceTokenRateThrottle` (`apps/api/plane/api/views/base.py:62-75`).
 - Check: are new sensitive endpoints (auth, invites, exports) throttled?
 
 ## Uploads
@@ -54,7 +54,7 @@ Each risk mapped to real Plane code, then a pre-merge checklist. Confirmed behav
 
 ## Cookies & sessions
 
-- HTTPOnly (no JS access), SameSite (via Django defaults + config), Secure in production. Admin uses a separate cookie (`ADMIN_SESSION_COOKIE_NAME`, `common.py:340`).
+- HTTPOnly (no JS access), SameSite (via Django defaults + config), Secure in production. Admin uses a separate cookie (`ADMIN_SESSION_COOKIE_NAME`, `apps/api/plane/settings/common.py:340`).
 
 ## Dependency risk
 

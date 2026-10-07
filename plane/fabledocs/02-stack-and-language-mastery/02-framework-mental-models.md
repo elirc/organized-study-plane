@@ -19,7 +19,7 @@ Pitfall checklist: missing effect deps (stale closures), unstable callback ident
 MobX makes state observable; components wrapped in `observer` (mobx-react) re-render when the observables they *read* change. Mental model: you mutate plain-ish objects, MobX tracks reads/writes, and only the components that read a changed value update. This is why Plane can hold a huge normalized issue map and update one row cheaply.
 
 - Stores declare observables/actions via `makeObservable` (`apps/web/core/store/issue/helpers/base-issues.store.ts:207-251`).
-- `runInAction` batches mutations (`base-issues.store.ts:605`) so observers see one consistent update.
+- `runInAction` batches mutations (`apps/web/core/store/issue/helpers/base-issues.store.ts:605`) so observers see one consistent update.
 - `action.bound` methods are the write API; reads outside actions are fine but writes should be in actions (strict mode).
 
 Sharp edges: reading an observable outside an `observer` component won't subscribe; mutating outside an action triggers warnings; the deep store graph (root store composing ~15 sub-stores, `issue/root.store.ts:55-85`) makes "who updates when" non-obvious.
@@ -35,8 +35,8 @@ Used for routing and the build pipeline (`react-router build`, typegen). Routes 
 The API layer. Mental model: a request flows through authentication → permission → view method → serializer → queryset → renderer. Plane customizes:
 - Base classes (`apps/api/plane/app/views/base.py`) set defaults and centralize exception→HTTP mapping.
 - Authorization is a **decorator**, not a permission class per view (`permissions/base.py`).
-- Serializers validate and sanitize (`serializers/issue.py:123-141`).
-- The `fields`/`expand` query params implement sparse fieldsets (`base.py:138-146`).
+- Serializers validate and sanitize (`apps/api/plane/app/serializers/issue.py:123-141`).
+- The `fields`/`expand` query params implement sparse fieldsets (`apps/api/plane/app/views/base.py:138-146`).
 
 Sharp edges: two filter systems layered (rich filterset + legacy `issue_filters`), heavy annotation querysets, and business logic in `save()` rather than services.
 

@@ -180,7 +180,7 @@ Drill: given `@Controller("/pages")` + `@Get("/:id")`, what URL registers and wh
 
 Round: TS + security. Testing: `unknown` vs `any`, trust boundaries.
 
-Repo anchor: `apps/api/plane/app/serializers/issue.py:134-141` (server sanitize); client sends `Partial<TIssue>` (`issue.service.ts:32`).
+Repo anchor: `apps/api/plane/app/serializers/issue.py:134-141` (server sanitize); client sends `Partial<TIssue>` (`apps/web/core/services/issue/issue.service.ts:32`).
 
 Junior: "sanitize to prevent XSS."
 
@@ -276,7 +276,7 @@ Junior: "shared types package."
 
 Mid adds: `@plane/types` is shared across *TS* apps/packages, but the Python API has no compile-time link to it. The **contract** between them is the JSON serializer output, matched by hand — drift is possible.
 
-Senior includes: this is a classic cross-language contract gap. Options: generate TS types from the DRF schema (drf-spectacular is wired at `apps/api/plane/urls.py:25-38` behind a flag — an OpenAPI source of truth), or contract tests that assert the JSON shape. The risk: a serializer field rename ships without a TS compile error; only a runtime failure or a contract test catches it.
+Senior includes: this is a classic cross-language contract gap. Options: generate TS types from the DRF schema (drf-spectacular is wired at `apps/api/plane/urls.py:26-38` behind a flag — an OpenAPI source of truth), or contract tests that assert the JSON shape. The risk: a serializer field rename ships without a TS compile error; only a runtime failure or a contract test catches it.
 
 Follow-ups: OpenAPI codegen; consumer-driven contract tests.
 

@@ -44,7 +44,7 @@ The boundaries mostly hold. Notable leaks worth studying: authorization sometime
 
 Public (stable-ish contracts):
 - The four API mounts: `api/`, `api/public/`, `api/v1/`, `auth/` (`apps/api/plane/urls.py:17-22`).
-- The external `api/v1/` surface is the *documented* public API (API-key auth, rate-limited, drf-spectacular schema at `urls.py:25-38`).
+- The external `api/v1/` surface is the *documented* public API (API-key auth, rate-limited, drf-spectacular schema at `apps/api/plane/urls.py:26-38`).
 - `@plane/types`, `@plane/services`, `@plane/ui` exports — internal package contracts consumed across apps.
 
 Private internals:

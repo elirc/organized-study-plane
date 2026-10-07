@@ -23,7 +23,7 @@ A maintainer reviewing a Plane PR wants to answer five questions fast. Structure
 
 Example for Ticket 7 (magic-number → enum):
 > **What**: Replace the literal `role=5` with `ROLE.GUEST.value` in the issue list guest filter.
-> **Why**: `5` is unexplained; the `ROLE` enum already exists (`permissions/base.py:13-17`). Readability + greppability.
+> **Why**: `5` is unexplained; the `ROLE` enum already exists (`apps/api/plane/app/permissions/base.py:13-17`). Readability + greppability.
 > **How tested**: `pytest -m contract plane/tests/contract/app/` (guest list behavior unchanged); typecheck N/A (Python).
 > **Risks**: none behavioral — pure rename to a named constant. Confirmed `5` == `ROLE.GUEST.value`.
 > **Follow-ups**: grepped for other role literals; none found in this view.

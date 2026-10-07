@@ -46,11 +46,11 @@ Junior answer: "REST endpoints for issues." Mid: "workspace-scoped REST, separat
 
 ## Step 2: Data model
 
-What Plane chose (`apps/api/plane/db/models/`): `Issue` (`issue.py:105-248`) is a `ProjectBaseModel`, giving it `workspace`, `project`, audit fields, and soft-delete for free. Key decisions:
-- **Per-project sequence_id** assigned under a Postgres advisory lock (`issue.py:206-236`) — the human-facing PROJ-123 number.
-- **Float `sort_order`** with 10000 gaps (`issue.py:157, 228-232`) for drag-reorder without renumbering.
+What Plane chose (`apps/api/plane/db/models/`): `Issue` (`apps/api/plane/db/models/issue.py:105-248`) is a `ProjectBaseModel`, giving it `workspace`, `project`, audit fields, and soft-delete for free. Key decisions:
+- **Per-project sequence_id** assigned under a Postgres advisory lock (`apps/api/plane/db/models/issue.py:206-236`) — the human-facing PROJ-123 number.
+- **Float `sort_order`** with 10000 gaps (`apps/api/plane/db/models/issue.py:157, 228-232`) for drag-reorder without renumbering.
 - **Soft delete** everywhere via `AuditModel` (`mixins.py:61-89`), with cascading async cleanup.
-- Rich text stored **three ways** (`issue.py:136-139`): `description_json`, `description_html`, `description_binary`.
+- Rich text stored **three ways** (`apps/api/plane/db/models/issue.py:136-139`): `description_json`, `description_html`, `description_binary`.
 
 Sketch:
 ```
@@ -71,7 +71,7 @@ Junior: "an issues table with a project FK." Mid: adds the sequence number and s
 
 ## Step 3: Authentication and authorization
 
-What Plane chose: session cookies (`SESSION_COOKIE_HTTPONLY=True`, `apps/api/plane/settings/common.py:332`), **CSRF intentionally disabled for the REST API** (`apps/api/plane/authentication/session.py:8-11`), relying on `SameSite` + a credentialed-CORS allowlist (`common.py:136-148, 344-348`). Authorization is a **per-method decorator** (`apps/api/plane/app/permissions/base.py:19-88`) running a `WorkspaceMember`/`ProjectMember` role query on every request. Roles: ADMIN=20, MEMBER=15, GUEST=5.
+What Plane chose: session cookies (`SESSION_COOKIE_HTTPONLY=True`, `apps/api/plane/settings/common.py:332`), **CSRF intentionally disabled for the REST API** (`apps/api/plane/authentication/session.py:8-11`), relying on `SameSite` + a credentialed-CORS allowlist (`apps/api/plane/settings/common.py:136-148, 344-348`). Authorization is a **per-method decorator** (`apps/api/plane/app/permissions/base.py:19-88`) running a `WorkspaceMember`/`ProjectMember` role query on every request. Roles: ADMIN=20, MEMBER=15, GUEST=5.
 
 Whiteboard talking points:
 - **Isolation**: every query filters `workspace__slug` + `project_id`; the tenant boundary is enforced in the queryset, not just the URL.
@@ -81,7 +81,7 @@ Stronger alternative: cache membership/role in the session or a short-TTL Redis 
 
 Variation prompt — "add multi-tenancy properly / add SSO": Plane already has OAuth providers (`apps/api/plane/authentication/provider/oauth/`); discuss SCIM provisioning and per-workspace SSO enforcement.
 
-Junior: "check the user's role." Mid: "session cookie + role check per project, CSRF off because SameSite." Senior: critiques the per-request membership query cost, notes the workspace-admin fallback (`permissions/base.py:64-78`) as a privilege path, and defends CSRF-off only under a locked CORS allowlist.
+Junior: "check the user's role." Mid: "session cookie + role check per project, CSRF off because SameSite." Senior: critiques the per-request membership query cost, notes the workspace-admin fallback (`apps/api/plane/app/permissions/base.py:64-78`) as a privilege path, and defends CSRF-off only under a locked CORS allowlist.
 
 ---
 

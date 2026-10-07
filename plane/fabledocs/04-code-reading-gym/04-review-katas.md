@@ -11,7 +11,7 @@ Resembles: `apps/api/plane/app/views/issue/base.py:80-194`.
 Expected findings:
 - **Blocking**: no workspace/project scoping — this returns issues across tenants (IDOR). Must filter `workspace__slug`/`project_id`.
 - **Blocking**: uses `Issue.objects` not `issue_objects` — leaks drafts/archived/triage.
-- **Important**: no guest row-level filter (`created_by`) like the list endpoint has (`base.py:299-310`).
+- **Important**: no guest row-level filter (`created_by`) like the list endpoint has (`apps/api/plane/app/views/issue/base.py:299-310`).
 - Optional: no pagination.
 Good comment: > This looks close! One thing before merge: the query isn't scoped to the workspace/project from the URL, so a member of one workspace could read another's issues. Compare `retrieve` at `issue/base.py:485-490` for the tenant-scoped pattern. Also consider `issue_objects` to exclude drafts.
 
@@ -24,7 +24,7 @@ Resembles: `apps/api/plane/db/models/issue.py:206-236`.
 Expected findings:
 - **Blocking**: removing the lock reintroduces a read-then-insert race — concurrent creates in one project can get duplicate `sequence_id`. The lock is the invariant.
 - **Important**: if latency is the real problem, measure whether the lock or the re-query is the cost first.
-Good comment: > I get the goal, but this lock is load-bearing — it's what stops two simultaneous creates from getting the same sequence number. Before removing it, can we confirm with a query-count/timing measurement that the lock (not the post-save re-query at `base.py:421-460`) is the actual bottleneck? If it is, a per-project sequence table might beat both.
+Good comment: > I get the goal, but this lock is load-bearing — it's what stops two simultaneous creates from getting the same sequence number. Before removing it, can we confirm with a query-count/timing measurement that the lock (not the post-save re-query at `apps/api/plane/app/views/issue/base.py:421-460`) is the actual bottleneck? If it is, a per-project sequence table might beat both.
 
 ---
 

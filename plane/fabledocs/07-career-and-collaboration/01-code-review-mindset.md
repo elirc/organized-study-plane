@@ -16,10 +16,10 @@ Juniors stop at layer 1. Mid-level reviewers reach layer 3. Senior reviewers liv
 
 For a Plane PR, ask:
 - **Tenant scoping**: are object lookups scoped to workspace/project? (IDOR — `views/issue/base.py:485-490` is the pattern.)
-- **Authz completeness**: if guests are allowed, is the row-level filter applied to list *and* counts? (`base.py:299-310`.)
+- **Authz completeness**: if guests are allowed, is the row-level filter applied to list *and* counts? (`apps/api/plane/app/views/issue/base.py:299-310`.)
 - **Manager choice**: `Issue.objects` vs `issue_objects` — is the visibility intended?
 - **Async correctness**: side effects enqueued, not blocking the request? Idempotent under retry?
-- **Optimistic UI**: does a store mutation have a rollback on failure? (`base-issues.store.ts:554-588`.)
+- **Optimistic UI**: does a store mutation have a rollback on failure? (`apps/web/core/store/issue/helpers/base-issues.store.ts:554-588`.)
 - **Contract changes**: does this rename/remove a serialized field the frontend or external API depends on?
 - **Validation boundary**: is user HTML/URL/file validated server-side?
 - **Tests**: unit for logic/invariants, contract for endpoint behavior; does the test actually exercise the changed path?

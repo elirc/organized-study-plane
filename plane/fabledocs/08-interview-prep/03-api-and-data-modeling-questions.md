@@ -16,11 +16,11 @@ Follow-ups: annotation vs prefetch. Drill: rewrite one count both ways, reason a
 
 ## Q3: Design pagination for a groupable, filterable issue list.
 Round: API/data. Anchor: `views/issue/base.py:312-391` (Grouped/SubGrouped/Offset paginators).
-Junior: "limit/offset." Mid: offset pagination is simple but drifts on inserts and is slow at high offsets; Plane has custom grouped paginators that also return per-group counts using a separate unannotated queryset (`base.py:275`). Senior: cursor pagination is better for stable, deep lists; grouping complicates cursors. Failure mode: group==sub_group is explicitly rejected (`base.py:314-320`).
+Junior: "limit/offset." Mid: offset pagination is simple but drifts on inserts and is slow at high offsets; Plane has custom grouped paginators that also return per-group counts using a separate unannotated queryset (`apps/api/plane/app/views/issue/base.py:275`). Senior: cursor pagination is better for stable, deep lists; grouping complicates cursors. Failure mode: group==sub_group is explicitly rejected (`apps/api/plane/app/views/issue/base.py:314-320`).
 Follow-ups: cursor vs offset; total-count cost. Drill: why keep a separate `filtered_issue_queryset` for counts?
 
 ## Q4: Where does validation belong — client, serializer, or DB?
-Round: API/data. Anchor: `serializers/issue.py:123-141`.
+Round: API/data. Anchor: `apps/api/plane/app/serializers/issue.py:123-141`.
 Junior: "validate on the client." Mid: all three, layered — client for UX, serializer for the real gate (date order, HTML sanitize), DB constraints as the last line. The client type is not runtime enforcement. Senior: sanitize server-side (XSS boundary); DB constraints catch what the app misses (unique, check). Failure mode: trusting the client's `Partial<TIssue>`.
 Follow-ups: defense in depth. Drill: name a check that must be at the DB even if the serializer has it.
 
@@ -40,7 +40,7 @@ Junior: "all or nothing." Mid: `transaction.atomic()` wraps the sequence assignm
 Follow-ups: isolation levels; select_for_update vs advisory lock. Drill: what's inconsistent if the IssueSequence create weren't in the atomic block?
 
 ## Q8: Design authorization for a multi-tenant API.
-Round: API/data. Anchor: `permissions/base.py:19-88`, `views/issue/base.py:485-490`.
+Round: API/data. Anchor: `apps/api/plane/app/permissions/base.py:19-88`, `views/issue/base.py:485-490`.
 Junior: "check the role." Mid: two things — authentication (session cookie), authorization (per-method role decorator querying membership), plus tenant-scoped lookups so ids can't cross tenants (IDOR defense). Senior: note the workspace-admin fallback and creator override as privilege paths; row-level authz (guest sees own) must apply to every derived queryset. Failure mode: a bare `pk` lookup leaks across tenants.
 Follow-ups: RBAC vs ABAC; where authz lives. Drill: audit an endpoint for tenant scoping.
 
@@ -60,13 +60,13 @@ Junior: "POST on the event." Mid: async task with retries + backoff + jitter, HM
 Follow-ups: at-least-once vs exactly-once. Drill: name three ways this could still lose/duplicate.
 
 ## Q12: REST vs RPC vs GraphQL for this app?
-Round: API/data. Anchor: `?fields=`/`?expand=` sparse fieldsets (`views/base.py:138-146`).
-Junior: "REST is standard." Mid: Plane is REST with sparse fieldsets to control payload — a lightweight alternative to GraphQL's field selection without its complexity. Senior: GraphQL would help the deeply nested issue detail (relations, reactions, links) but adds caching/complexity cost; the `-detail/` endpoint switch (`issue.service.ts:47-49`) is a pragmatic REST compromise. Failure mode: over/under-fetching without fieldsets.
+Round: API/data. Anchor: `?fields=`/`?expand=` sparse fieldsets (`apps/api/plane/app/views/base.py:138-146`).
+Junior: "REST is standard." Mid: Plane is REST with sparse fieldsets to control payload — a lightweight alternative to GraphQL's field selection without its complexity. Senior: GraphQL would help the deeply nested issue detail (relations, reactions, links) but adds caching/complexity cost; the `-detail/` endpoint switch (`apps/web/core/services/issue/issue.service.ts:47-49`) is a pragmatic REST compromise. Failure mode: over/under-fetching without fieldsets.
 Follow-ups: when GraphQL earns its cost. Drill: what does `?expand=issue_relation` change server-side?
 
 ## Q13: How do you model many-to-many with metadata (issue↔cycle)?
 Round: API/data. Anchor: `CycleIssue`, `ModuleIssue` through models; `db/models/issue.py:148-156`.
-Junior: "a join table." Mid: an explicit through model (`CycleIssue`) when the relationship carries data or needs soft-delete/audit; Django's `ManyToManyField(through=...)`. Senior: the through model lets you soft-delete a membership and query it (the cycle_id subquery filters `deleted_at__isnull=True`, `base.py:113-115`). Failure mode: a plain M2M can't carry per-link metadata or soft-delete.
+Junior: "a join table." Mid: an explicit through model (`CycleIssue`) when the relationship carries data or needs soft-delete/audit; Django's `ManyToManyField(through=...)`. Senior: the through model lets you soft-delete a membership and query it (the cycle_id subquery filters `deleted_at__isnull=True`, `apps/api/plane/app/views/issue/base.py:113-115`). Failure mode: a plain M2M can't carry per-link metadata or soft-delete.
 Follow-ups: implicit vs explicit through. Drill: why is `CycleIssue` a model, not a bare M2M?
 
 ---

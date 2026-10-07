@@ -2,9 +2,9 @@
 
 ## Package manager and workspace
 
-- **pnpm 10.32.1** (pinned in `package.json:60` via `packageManager`). Workspaces defined in `pnpm-workspace.yaml`. Catalog dependencies (`catalog:` in manifests) centralize versions.
+- **pnpm 10.32.1** (pinned in `package.json:40` via `packageManager`). Workspaces defined in `pnpm-workspace.yaml`. Catalog dependencies (`catalog:` in manifests) centralize versions.
 - **Turborepo 2.9.4** orchestrates tasks (`turbo.json`). `pnpm dev` = `turbo run dev --concurrency=18`; `pnpm build` = `turbo run build`; `pnpm check` fans out to `check:format`, `check:lint`, `check:types`.
-- **Node ≥ 22.18.0** (`package.json:57` engines).
+- **Node ≥ 22.18.0** (`package.json:37-39` engines).
 - Dependency pinning: an extensive `pnpm.overrides` block (`package.json`) pins transitive deps (express, axios, typescript, vite via catalog, plus security-sensitive ones like `path-to-regexp`, `qs`, `nanoid`). This is a supply-chain hygiene decision worth noting in an interview.
 
 ## Build / dev / check per app
@@ -16,7 +16,7 @@
 | live | `tsdown --watch` + node | `tsc --noEmit && tsdown` | `vitest run` | `tsc --noEmit` |
 | api | `python manage.py runserver` | Docker image | `pytest` (`run_tests.sh`) | — (Python) |
 
-Linting/formatting is **oxlint + oxfmt** (Rust-based, fast) repo-wide — not ESLint/Prettier. See `docs/linting.md`. Pre-commit hooks via husky + lint-staged run oxfmt/oxlint on staged files (`package.json:42-49`).
+Linting/formatting is **oxlint + oxfmt** (Rust-based, fast) repo-wide — not ESLint/Prettier. See `docs/linting.md`. Pre-commit hooks via husky + lint-staged run oxfmt/oxlint on staged files (`package.json:29-36`).
 
 ## Runtime boundaries
 

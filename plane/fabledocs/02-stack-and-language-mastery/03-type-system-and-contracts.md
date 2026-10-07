@@ -6,7 +6,7 @@ TypeScript infers most types; you annotate at *boundaries* where inference is wr
 
 ## `unknown` vs `any` at the network edge
 
-`any` disables type checking and propagates silently; `unknown` forces you to narrow before use. Data from the network is *untyped at runtime* no matter what the compiler thinks. Plane's `Partial<TIssue>` on `createIssue` (`issue.service.ts:32`) is a compile-time *intent*, not a runtime guarantee — the server re-validates (`apps/api/plane/app/serializers/issue.py:123-141`). The rethrown error (`error.response.data`, `issue.service.ts:36`) is effectively `any`; a stronger design types it as `unknown` and narrows (see Ticket 1).
+`any` disables type checking and propagates silently; `unknown` forces you to narrow before use. Data from the network is *untyped at runtime* no matter what the compiler thinks. Plane's `Partial<TIssue>` on `createIssue` (`apps/web/core/services/issue/issue.service.ts:32`) is a compile-time *intent*, not a runtime guarantee — the server re-validates (`apps/api/plane/app/serializers/issue.py:123-141`). The rethrown error (`error.response.data`, `apps/web/core/services/issue/issue.service.ts:36`) is effectively `any`; a stronger design types it as `unknown` and narrows (see Ticket 1).
 
 Rule: treat inbound data as `unknown`, validate/parse it (the repo has `valibot` in overrides for exactly this), then flow the parsed type inward. Never cast network JSON straight to a trusted domain type.
 
@@ -20,7 +20,7 @@ Generics parameterize over types while preserving relationships. The service lay
 
 ## Narrowing
 
-TypeScript narrows unions via `typeof`, `in`, discriminant properties, and truthiness. The store code narrows optionals constantly (`if (!groupedIssueIds) return undefined`, `base-issues.store.ts:312`). Interview signal: knowing that `if (x)` narrows out `null | undefined | 0 | ""` and when that over-narrows (a valid `0` or `""`).
+TypeScript narrows unions via `typeof`, `in`, discriminant properties, and truthiness. The store code narrows optionals constantly (`if (!groupedIssueIds) return undefined`, `apps/web/core/store/issue/helpers/base-issues.store.ts:312`). Interview signal: knowing that `if (x)` narrows out `null | undefined | 0 | ""` and when that over-narrows (a valid `0` or `""`).
 
 ## `satisfies`
 
@@ -29,7 +29,7 @@ TypeScript narrows unions via `typeof`, `in`, discriminant properties, and truth
 ## Cross-language contracts (the real risk)
 
 The frontend's `@plane/types` and the backend's DRF serializers describe the *same JSON* but have **no compile-time link**. A serializer field rename ships without a TS error; only a runtime failure or a contract test catches it. Options the repo has partially in place:
-- **OpenAPI**: drf-spectacular is wired behind a flag (`apps/api/plane/urls.py:25-38`) — a schema source of truth you could generate TS from.
+- **OpenAPI**: drf-spectacular is wired behind a flag (`apps/api/plane/urls.py:26-38`) — a schema source of truth you could generate TS from.
 - **Contract tests**: `apps/api/plane/tests/contract/` assert JSON shapes at the API boundary.
 
 This is the highest-value contract lesson in the repo: types within one language are enforced; the cross-language contract is convention + tests. (`08-interview-prep/01` Q15.)
